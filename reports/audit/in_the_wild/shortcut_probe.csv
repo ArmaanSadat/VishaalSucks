@@ -1,0 +1,6 @@
+dataset,feature,auc_vs_spoof,flag
+InTheWild,duration_s,0.6136280000000001,
+InTheWild,rms_db,0.3511405,
+InTheWild,peak,0.43723100000000004,
+InTheWild,leading_silence_s,0.6197945,
+InTheWild,silence_ratio,0.6722360000000001,

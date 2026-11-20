@@ -1,0 +1,11 @@
+# Model card: <run name>
+- Checkpoint sha256 / version: 
+- Architecture / config snapshot: `config.snapshot.yaml`
+- Training data (datasets, partitions, generators, counts): 
+- Held-out data (generators / corpora) and how they were kept out: 
+- Threshold + calibration: chosen on DEV only (value, EER on dev)
+- Results: official eval EER / AUC / F1; In-the-Wild; held-out generator; robustness table
+- Known failure cases (from error tables): 
+- Shortcut checks (audit probe AUCs): 
+- Licence / usage terms of training data: 
+- Intended use: research prototype. Not forensic evidence; not an identity claim.
