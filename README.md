@@ -78,3 +78,21 @@ The smoke run uses generated stand-in audio only. It is for checking the softwar
 
 ## Layout
 `configs/` `src/{data,preprocessing,models,training,evaluation,explainability}` `backend/` `frontend/` `tests/` `docs/` `reports/` `experiments/` (see framework section 7).
+
+## Completing the real-data work (GPU box)
+```bash
+bash scripts/fetch_ljspeech.sh ~/datasets          # works anywhere with internet
+bash scripts/fetch_wavefake.sh ~/datasets          # needs Zenodo access (~29 GB)
+# ASVspoof 2019 LA: register with the organisers, extract LA outside this repo
+pip install transformers
+ASV=~/datasets/LA WF=~/datasets/generated_audio LJ=~/datasets/LJSpeech-1.1/wavs ITW=~/datasets/release_in_the_wild \
+  bash scripts/run_all.sh                          # manifest, audit, Exp A-D, ablation, pretrained, report
+```
+**No WaveFake / no ASVspoof registration?** Skip `fetch_wavefake.sh` and get ASVspoof from the Hugging Face mirror instead:
+```bash
+python scripts/fetch_asvspoof_hf.py --out ~/datasets/ASVspoof2019   # ~7.5 GB, keeps official train/dev/eval + attack ids
+ASV=~/datasets/ASVspoof2019/LA ITW=~/datasets/release_in_the_wild bash scripts/run_all.sh
+```
+Exp B becomes ASVspoof -> In-the-Wild and Exp C becomes seen (A16, A19) vs unseen (A07-A15, A17, A18) attacks. The mirror is third-party: cite it and its licence (ODC-By) in the report.
+
+Stages are resumable. Check `ls $WF` and set `HOLDOUT=` to real generator folder names before Exp C.

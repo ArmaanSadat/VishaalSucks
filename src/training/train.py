@@ -114,7 +114,18 @@ def run_experiment(cfg: dict, manifest: pd.DataFrame, out_dir: str | Path, devic
     best_path = out_dir / "best.pt"
     best_eer, bad_epochs, history = float("inf"), 0, []
     t0 = time.time()
-    for epoch in range(1, t["epochs"] + 1):
+    # --- optional resume (for low-resource machines that must train in short chunks) ----------
+    state_path = out_dir / "last_state.pt"
+    start_epoch, ran = 1, 0
+    if state_path.exists():
+        st = torch.load(state_path, map_location=device, weights_only=False)
+        model.load_state_dict(st["model"]); opt.load_state_dict(st["opt"])
+        if sched and st.get("sched"):
+            sched.load_state_dict(st["sched"])
+        best_eer, bad_epochs, history, start_epoch = st["best_eer"], st["bad_epochs"], st["history"], st["epoch"] + 1
+        torch.manual_seed(t["seed"] + st["epoch"])
+        log(f"resumed after epoch {st['epoch']}")
+    for epoch in range(start_epoch, t["epochs"] + 1):
         model.train()
         losses = []
         for wav, y in dl:
@@ -146,6 +157,12 @@ def run_experiment(cfg: dict, manifest: pd.DataFrame, out_dir: str | Path, devic
             if bad_epochs >= t["patience"]:
                 log(f"early stopping at epoch {epoch}")
                 break
+        torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict() if sched else None,
+                    "epoch": epoch, "best_eer": best_eer, "bad_epochs": bad_epochs, "history": history}, state_path)
+        ran += 1
+        if t.get("stop_after_epochs") and ran >= t["stop_after_epochs"] and epoch < t["epochs"]:
+            log(f"PAUSED after epoch {epoch}; re-run the same command to continue")
+            return None
     pd.DataFrame(history).to_csv(out_dir / "train_log.csv", index=False)
 
     # --- freeze threshold + calibration on DEV only --------------------------------------
@@ -178,6 +195,8 @@ def main() -> None:
     cfg = load_config(a.config, a.set)
     manifest = load_manifest(a.manifest or cfg["paths"]["manifest"])
     res = run_experiment(cfg, manifest, a.out or cfg["paths"]["output_dir"])
+    if res is None:
+        return
     for name, m in res["tests"].items():
         if "eer" in m:
             print(f"{name}: EER={m['eer']:.4f} AUC={m['roc_auc']:.4f} acc={m['accuracy']:.4f} f1={m['f1']:.4f}")
